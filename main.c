@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-int func(void)
+static int func(void)
 {
 	return 67;
 }
