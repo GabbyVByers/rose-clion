@@ -1,13 +1,21 @@
-#include <stdio.h>
 
-static int func(void) // func
-{
-	return 67;
-}
+/*
+ *   Source [main.c]
+ */
+
+#include "rose.h"
+#include <stdio.h>
 
 int main(void)
 {
-	printf("Hello, World! [%d]\n", func());
+	ROSE_Init("My App", 500, 500);
+	
+	while (ROSE_WindowIsOpen()) {
+		ROSE_FrameClear();
+		ROSE_FrameRender();
+	}
+	
+	ROSE_Quit();
 	return 0;
 }
 
