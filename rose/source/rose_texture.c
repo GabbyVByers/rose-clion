@@ -22,6 +22,8 @@ ROSE_Texture* ROSE_TextureCreate(const ROSE_Image* image)
 		.height = image->height,
 	};
 	
+	rose__texture_count++;
+	
 	return texture;
 }
 
@@ -35,5 +37,7 @@ void ROSE_TextureDestroy(ROSE_Texture* texture)
 	
 	SDL_ReleaseGPUTexture(rose__device, texture->handle);
 	free(texture);
+	
+	rose__texture_count--;
 }
 

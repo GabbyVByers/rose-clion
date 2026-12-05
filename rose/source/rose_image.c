@@ -4,15 +4,8 @@
  */
 
 #include "rose_internal.h"
-#include "png.h"
 
-static float clamp(float value)
-{
-	value = (value > 0.0f) ? value : 0.0f;
-	value = (value < 1.0f) ? value : 1.0f;
-	
-	return value;
-}
+static float clamp(float);
 
 ROSE_Image* ROSE_ImageCreate(const unsigned width, const unsigned height)
 {
@@ -60,7 +53,7 @@ ROSE_Image* ROSE_ImageLoadPNG(const char* path)
 	uint32_t  height = 0;
 	uint32_t* pixels = nullptr;
 	
-	ROSE_ASSERT(png_decode(path, &pixels, &width, &height) == PNG_SUCCESS);
+	PNG_CHECK(png_decode(path, &pixels, &width, &height));
 	
 	ROSE_Image* image = malloc(sizeof(ROSE_Image));
 	ROSE_ASSERT(image != nullptr);
@@ -79,7 +72,7 @@ void ROSE_ImageSavePNG(const ROSE_Image* image, const char* path)
 	ROSE_ASSERT(image != nullptr);
 	ROSE_ASSERT(path  != nullptr);
 	
-	ROSE_ASSERT(png_encode(path, image->pixels, image->width, image->height) == PNG_SUCCESS);
+	PNG_CHECK(png_encode(path, image->pixels, image->width, image->height));
 }
 
 ROSE_Color ROSE_ImageGetPixel(const ROSE_Image* image, const unsigned xpos, const unsigned ypos)
@@ -210,5 +203,13 @@ uint32_t* ROSE_ImageCopyPixels(const ROSE_Image* image)
 	memcpy(pixels, image->pixels, count * sizeof(uint32_t));
 	
 	return pixels;
+}
+
+static float clamp(float value)
+{
+	value = (value > 0.0f) ? value : 0.0f;
+	value = (value < 1.0f) ? value : 1.0f;
+	
+	return value;
 }
 

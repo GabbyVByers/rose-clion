@@ -75,19 +75,19 @@ ROSE_Shape*   ROSE_ShapeCreate(const ROSE_Vertex2D* vertices, unsigned count);
 void          ROSE_ShapeDestroy(ROSE_Shape* shape);
 void          ROSE_ShapeDraw(const ROSE_Shape* shape, float xpos, float ypos, float scale, ROSE_Color color, const ROSE_Texture* texture, ROSE_Primitive primitive);
 
-ROSE_Sprite*  ROSE_SpriteCreate(const ROSE_Image* image);
+ROSE_Sprite*  ROSE_SpriteCreate(const ROSE_Texture* texture);
 void          ROSE_SpriteDestroy(ROSE_Sprite* sprite);
 void          ROSE_SpriteRegion(ROSE_Sprite* sprite, unsigned xpos, unsigned ypos, unsigned width, unsigned height);
 void          ROSE_SpriteDraw(const ROSE_Sprite* sprite, float xpos, float ypos, float scale, ROSE_Color color);
 
-ROSE_Font*    ROSE_FontCreate(const char* path);
+ROSE_Font*    ROSE_FontCreate(const char* path, unsigned size);
 void          ROSE_FontDestroy(ROSE_Font* font);
 
-ROSE_Text*    ROSE_TextCreate(const char* format, ...);
+ROSE_Text*    ROSE_TextCreate(ROSE_Font* font, const char* format, ...);
 void          ROSE_TextDestroy(ROSE_Text* text);
-void          ROSE_TextFont(ROSE_Text* text, ROSE_Font* font);
 void          ROSE_TextUpdate(ROSE_Text* text, const char* format, ...);
-void          ROSE_TextDraw(ROSE_Text* text);
+void          ROSE_TextSize(const ROSE_Text* text, unsigned* width, unsigned* height);
+void          ROSE_TextDraw(const ROSE_Text* text, float xpos, float ypos, float scale, ROSE_Color color);
 
 #endif /* ROSE_ROSE_HEADER_GUARD */
 

@@ -40,9 +40,9 @@ enum {
 	PNG_ERROR_ZERO_DIMENSIONS,
 };
 
-[[nodiscard]] int png_decode(const char* path, uint32_t** pixels, uint32_t* width, uint32_t* height);
-[[nodiscard]] int png_encode(const char* path, const uint32_t* pixels, uint32_t width, uint32_t height);
-[[nodiscard]] const char* png_error(int status);
+int png_decode(const char* path, uint32_t** pixels, uint32_t* width, uint32_t* height);
+int png_encode(const char* path, const uint32_t* pixels, uint32_t width, uint32_t height);
+const char* png_error(int status);
 
 #endif /* PNG_DECODER_ENCODER_HEADER_GUARD */
 
