@@ -17,7 +17,25 @@ alignas(4) static constexpr uint8_t rose__frag_code[] = {
 static constexpr size_t rose__vert_size = sizeof(rose__vert_code);
 static constexpr size_t rose__frag_size = sizeof(rose__frag_code);
 
-SDL_GPUTexture* rose__texture_create(const uint32_t* pixels, const unsigned width, const unsigned height)
+static SDL_GPUTransferBuffer* rose__transfer_create(const void* data, const uint32_t size)
+{
+	const SDL_GPUTransferBufferCreateInfo transfer_info = {
+		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+		.size  = size,
+	};
+	
+	SDL_GPUTransferBuffer* transfer;
+	SDL_CHECK(transfer = SDL_CreateGPUTransferBuffer(rose__device, &transfer_info));
+	
+	void* mapped;
+	SDL_CHECK(mapped = SDL_MapGPUTransferBuffer(rose__device, transfer, false));
+	memcpy(mapped, data, size);
+	SDL_UnmapGPUTransferBuffer(rose__device, transfer);
+	
+	return transfer;
+}
+
+SDL_GPUTexture* ROSE__TextureCreate(const uint32_t* pixels, const unsigned width, const unsigned height)
 {
 	ROSE_ASSERT(pixels != nullptr);
 	ROSE_ASSERT(width != 0 && height != 0);
@@ -38,18 +56,7 @@ SDL_GPUTexture* rose__texture_create(const uint32_t* pixels, const unsigned widt
 	SDL_GPUTexture* texture;
 	SDL_CHECK(texture = SDL_CreateGPUTexture(rose__device, &texture_info));
 	
-	const SDL_GPUTransferBufferCreateInfo transfer_info = {
-		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-		.size  = size,
-	};
-	
-	SDL_GPUTransferBuffer* transfer;
-	SDL_CHECK(transfer = SDL_CreateGPUTransferBuffer(rose__device, &transfer_info));
-	
-	void* mapped;
-	SDL_CHECK(mapped = SDL_MapGPUTransferBuffer(rose__device, transfer, false));
-	memcpy(mapped, pixels, size);
-	SDL_UnmapGPUTransferBuffer(rose__device, transfer);
+	SDL_GPUTransferBuffer* transfer = rose__transfer_create(pixels, size);
 	
 	const SDL_GPUTextureTransferInfo source = {
 		.transfer_buffer = transfer,
@@ -77,7 +84,47 @@ SDL_GPUTexture* rose__texture_create(const uint32_t* pixels, const unsigned widt
 	return texture;
 }
 
-SDL_GPUShader* rose__shader_create(const uint8_t* code, const size_t size, const SDL_GPUShaderStage stage, const uint32_t num_samplers, const uint32_t num_uniform_buffers)
+SDL_GPUBuffer* ROSE__VertexBufferCreate(const ROSE_Vertex2D* vertices, const unsigned count)
+{
+	ROSE_ASSERT(vertices != nullptr);
+	ROSE_ASSERT(count != 0);
+	ROSE_ASSERT(count <= UINT32_MAX / sizeof(ROSE_Vertex2D));
+	
+	const uint32_t size = (uint32_t)(count * sizeof(ROSE_Vertex2D));
+	
+	const SDL_GPUBufferCreateInfo buffer_info = {
+		.usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+		.size  = size,
+	};
+	
+	SDL_GPUBuffer* buffer;
+	SDL_CHECK(buffer = SDL_CreateGPUBuffer(rose__device, &buffer_info));
+	
+	SDL_GPUTransferBuffer* transfer = rose__transfer_create(vertices, size);
+	
+	const SDL_GPUTransferBufferLocation source = {
+		.transfer_buffer = transfer,
+	};
+	
+	const SDL_GPUBufferRegion destination = {
+		.buffer = buffer,
+		.size   = size,
+	};
+	
+	SDL_GPUCommandBuffer* command_buffer;
+	SDL_GPUCopyPass* copy_pass;
+	SDL_CHECK(command_buffer = SDL_AcquireGPUCommandBuffer(rose__device));
+	SDL_CHECK(copy_pass = SDL_BeginGPUCopyPass(command_buffer));
+	SDL_UploadToGPUBuffer(copy_pass, &source, &destination, false);
+	SDL_EndGPUCopyPass(copy_pass);
+	SDL_CHECK(SDL_SubmitGPUCommandBuffer(command_buffer));
+	
+	SDL_ReleaseGPUTransferBuffer(rose__device, transfer);
+	
+	return buffer;
+}
+
+SDL_GPUShader* ROSE__ShaderCreate(const uint8_t* code, const size_t size, const SDL_GPUShaderStage stage, const uint32_t num_samplers, const uint32_t uniform_count)
 {
 	const SDL_GPUShaderCreateInfo info = {
 		.code_size           = size,
@@ -86,7 +133,7 @@ SDL_GPUShader* rose__shader_create(const uint8_t* code, const size_t size, const
 		.format              = SDL_GPU_SHADERFORMAT_SPIRV,
 		.stage               = stage,
 		.num_samplers        = num_samplers,
-		.num_uniform_buffers = num_uniform_buffers,
+		.num_uniform_buffers = uniform_count,
 	};
 	
 	SDL_GPUShader* shader;
@@ -95,7 +142,7 @@ SDL_GPUShader* rose__shader_create(const uint8_t* code, const size_t size, const
 	return shader;
 }
 
-void rose__pipelines_create(void)
+void ROSE__PipelinesCreate(void)
 {
 	static constexpr SDL_GPUPrimitiveType primitive_types[ROSE_PRIMITIVE_COUNT] = {
 		[ROSE_TRIANGLES] = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
@@ -103,8 +150,8 @@ void rose__pipelines_create(void)
 		[ROSE_POINTS]    = SDL_GPU_PRIMITIVETYPE_POINTLIST,
 	};
 	
-	SDL_GPUShader* vertex_shader   = rose__shader_create(rose__vert_code, rose__vert_size, SDL_GPU_SHADERSTAGE_VERTEX,   0, 1);
-	SDL_GPUShader* fragment_shader = rose__shader_create(rose__frag_code, rose__frag_size, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
+	SDL_GPUShader* vertex_shader   = ROSE__ShaderCreate(rose__vert_code, rose__vert_size, SDL_GPU_SHADERSTAGE_VERTEX,   0, 1);
+	SDL_GPUShader* fragment_shader = ROSE__ShaderCreate(rose__frag_code, rose__frag_size, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
 	
 	const SDL_GPUVertexBufferDescription vertex_buffer = {
 		.slot       = 0,
@@ -155,7 +202,7 @@ void rose__pipelines_create(void)
 	SDL_ReleaseGPUShader(rose__device, fragment_shader);
 }
 
-void rose__pipeline_bind(const ROSE_Primitive primitive)
+void ROSE__PipelineBind(const ROSE_Primitive primitive)
 {
 	ROSE_ASSERT((unsigned)primitive < ROSE_PRIMITIVE_COUNT);
 	ROSE_ASSERT(rose__render_pass != nullptr);
@@ -168,7 +215,7 @@ void rose__pipeline_bind(const ROSE_Primitive primitive)
 	}
 }
 
-unsigned rose__primitive_vertex_count(const ROSE_Primitive primitive)
+unsigned ROSE__PrimitiveVertexCount(const ROSE_Primitive primitive)
 {
 	static constexpr unsigned vertex_counts[ROSE_PRIMITIVE_COUNT] = {
 		[ROSE_TRIANGLES] = 3,
@@ -179,5 +226,34 @@ unsigned rose__primitive_vertex_count(const ROSE_Primitive primitive)
 	ROSE_ASSERT((unsigned)primitive < ROSE_PRIMITIVE_COUNT);
 	
 	return vertex_counts[primitive];
+}
+
+void ROSE__Draw(SDL_GPUBuffer* buffer, const unsigned count, const ROSE_Primitive primitive, SDL_GPUTexture* texture, ROSE_DrawUniforms uniforms)
+{
+	ROSE_ASSERT(buffer  != nullptr);
+	ROSE_ASSERT(texture != nullptr);
+	ROSE_ASSERT(count % ROSE__PrimitiveVertexCount(primitive) == 0);
+	
+	if (rose__render_pass == nullptr) {
+		return;
+	}
+	
+	uniforms.screen[0] = (float)rose__swapchain_width;
+	uniforms.screen[1] = (float)rose__swapchain_height;
+	
+	const SDL_GPUBufferBinding buffer_binding = {
+		.buffer = buffer,
+	};
+	
+	const SDL_GPUTextureSamplerBinding sampler_binding = {
+		.texture = texture,
+		.sampler = rose__sampler,
+	};
+	
+	ROSE__PipelineBind(primitive);
+	SDL_BindGPUVertexBuffers(rose__render_pass, 0, &buffer_binding, 1);
+	SDL_BindGPUFragmentSamplers(rose__render_pass, 0, &sampler_binding, 1);
+	SDL_PushGPUVertexUniformData(rose__command_buffer, 0, &uniforms, sizeof(uniforms));
+	SDL_DrawGPUPrimitives(rose__render_pass, count, 1, 0, 0);
 }
 

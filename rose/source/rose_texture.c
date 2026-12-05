@@ -17,7 +17,7 @@ ROSE_Texture* ROSE_TextureCreate(const ROSE_Image* image)
 	ROSE_ASSERT(texture != nullptr);
 	
 	*texture = (ROSE_Texture) {
-		.handle = rose__texture_create(image->pixels, image->width, image->height),
+		.handle = ROSE__TextureCreate(image->pixels, image->width, image->height),
 		.width  = image->width,
 		.height = image->height,
 	};

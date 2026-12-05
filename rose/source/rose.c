@@ -24,7 +24,7 @@ void ROSE_Init(const char* title, const unsigned width, const unsigned height)
 	SDL_CHECK(rose__device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, debug_mode, nullptr));
 	SDL_CHECK(SDL_ClaimWindowForGPUDevice(rose__device, rose__window));
 	
-	rose__pipelines_create();
+	ROSE__PipelinesCreate();
 	
 	const SDL_GPUSamplerCreateInfo sampler_info = {
 		.min_filter     = SDL_GPU_FILTER_NEAREST,
@@ -38,7 +38,18 @@ void ROSE_Init(const char* title, const unsigned width, const unsigned height)
 	SDL_CHECK(rose__sampler = SDL_CreateGPUSampler(rose__device, &sampler_info));
 	
 	constexpr uint32_t white = 0xFFFFFFFF;
-	rose__white_texture = rose__texture_create(&white, 1, 1);
+	rose__white_texture = ROSE__TextureCreate(&white, 1, 1);
+	
+	static constexpr ROSE_Vertex2D quad[ROSE_QUAD_VERTEX_COUNT] = {
+		{ .x = 0.0f, .y = 0.0f, .u = 0.0f, .v = 0.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+		{ .x = 1.0f, .y = 0.0f, .u = 1.0f, .v = 0.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+		{ .x = 1.0f, .y = 1.0f, .u = 1.0f, .v = 1.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+		{ .x = 0.0f, .y = 0.0f, .u = 0.0f, .v = 0.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+		{ .x = 1.0f, .y = 1.0f, .u = 1.0f, .v = 1.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+		{ .x = 0.0f, .y = 1.0f, .u = 0.0f, .v = 1.0f, .color = { 1.0f, 1.0f, 1.0f, 1.0f } },
+	};
+	
+	rose__quad_buffer = ROSE__VertexBufferCreate(quad, ROSE_QUAD_VERTEX_COUNT);
 	
 	rose__alive = true;
 }
@@ -49,6 +60,7 @@ void ROSE_Quit(void)
 	ROSE_CHECK_FRAME(false);
 	
 	SDL_CHECK(SDL_WaitForGPUIdle(rose__device));
+	SDL_ReleaseGPUBuffer(rose__device, rose__quad_buffer);
 	SDL_ReleaseGPUTexture(rose__device, rose__white_texture);
 	SDL_ReleaseGPUSampler(rose__device, rose__sampler);
 	
@@ -72,6 +84,7 @@ void ROSE_Quit(void)
 	rose__bound_pipeline    = nullptr;
 	rose__sampler           = nullptr;
 	rose__white_texture     = nullptr;
+	rose__quad_buffer       = nullptr;
 	rose__minimized         = false;
 	rose__alive             = false;
 }

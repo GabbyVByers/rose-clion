@@ -1,0 +1,10 @@
+
+# Build
+cmake-build-*/
+build/
+
+# CLion
+.idea/*
+!.idea/.gitignore
+!.idea/inspectionProfiles/
+

@@ -17,7 +17,7 @@ layout(set = 1, binding = 0, std140) uniform Draw {
 	vec4  uv_rect;
 	vec2  screen;
 	vec2  offset;
-	float scale;
+	vec2  scale;
 } draw;
 
 void main()

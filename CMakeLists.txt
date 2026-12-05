@@ -28,6 +28,8 @@ add_executable(rose main.c
         rose/source/rose_internal.c
         rose/source/rose_image.c
         rose/source/rose_texture.c
+        rose/source/rose_shape.c
+        rose/source/rose_sprite.c
         rose/source/png.h
         rose/source/png.c
         ${ROSE_SHADER_OUTPUTS})

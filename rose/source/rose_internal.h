@@ -77,20 +77,22 @@ ROSE_GLOBAL(uint32_t,              rose__swapchain_width)
 ROSE_GLOBAL(uint32_t,              rose__swapchain_height)
 ROSE_GLOBAL(SDL_GPURenderPass*,    rose__render_pass)
 
-static constexpr unsigned ROSE_PRIMITIVE_COUNT = ROSE_POINTS + 1;
+static constexpr unsigned ROSE_PRIMITIVE_COUNT  = ROSE_POINTS + 1;
+static constexpr unsigned ROSE_QUAD_VERTEX_COUNT = 6;
 
 ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__pipelines[ROSE_PRIMITIVE_COUNT])
 ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__bound_pipeline)
 ROSE_GLOBAL(SDL_GPUSampler*,          rose__sampler)
 ROSE_GLOBAL(SDL_GPUTexture*,          rose__white_texture)
+ROSE_GLOBAL(SDL_GPUBuffer*,           rose__quad_buffer)
 
 typedef struct ROSE_DrawUniforms {
 	float tint[4];
 	float uv_rect[4];
 	float screen[2];
 	float offset[2];
-	float scale;
-	float padding[3];
+	float scale[2];
+	float padding[2];
 } ROSE_DrawUniforms;
 
 typedef struct ROSE_Image {
@@ -105,11 +107,26 @@ typedef struct ROSE_Texture {
 	unsigned        height;
 } ROSE_Texture;
 
-SDL_GPUTexture* rose__texture_create(const uint32_t* pixels, unsigned width, unsigned height);
-SDL_GPUShader*  rose__shader_create(const uint8_t* code, size_t size, SDL_GPUShaderStage stage, uint32_t num_samplers, uint32_t num_uniform_buffers);
-void            rose__pipelines_create(void);
-void            rose__pipeline_bind(ROSE_Primitive primitive);
-unsigned        rose__primitive_vertex_count(ROSE_Primitive primitive);
+typedef struct ROSE_Shape {
+	SDL_GPUBuffer* buffer;
+	unsigned       count;
+} ROSE_Shape;
+
+typedef struct ROSE_Sprite {
+	ROSE_Texture* texture;
+	unsigned      xpos;
+	unsigned      ypos;
+	unsigned      width;
+	unsigned      height;
+} ROSE_Sprite;
+
+SDL_GPUTexture* ROSE__TextureCreate(const uint32_t* pixels, unsigned width, unsigned height);
+SDL_GPUBuffer*  ROSE__VertexBufferCreate(const ROSE_Vertex2D* vertices, unsigned count);
+SDL_GPUShader*  ROSE__ShaderCreate(const uint8_t* code, size_t size, SDL_GPUShaderStage stage, uint32_t num_samplers, uint32_t uniform_count);
+void            ROSE__PipelinesCreate(void);
+void            ROSE__PipelineBind(ROSE_Primitive primitive);
+unsigned        ROSE__PrimitiveVertexCount(ROSE_Primitive primitive);
+void            ROSE__Draw(SDL_GPUBuffer* buffer, unsigned count, ROSE_Primitive primitive, SDL_GPUTexture* texture, ROSE_DrawUniforms uniforms);
 
 #endif /* ROSE_INTERNAL_HEADER_GUARD */
 
