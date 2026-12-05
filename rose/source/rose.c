@@ -5,7 +5,7 @@
 
 #include "rose_internal.h"
 
-bool ROSE_Init(const char* title, const u32 width, const u32 height)
+void ROSE_Init(const char *title, const unsigned width, const unsigned height)
 {
 	ROSE_CHECK_ALIVE(false);
 	
@@ -23,28 +23,12 @@ bool ROSE_Init(const char* title, const u32 width, const u32 height)
 	SDL_CHECK(rose__device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, debug_mode, nullptr));
 	SDL_CHECK(SDL_ClaimWindowForGPUDevice(rose__device, rose__window));
 	
-	rose__init = true;
+	rose__alive = true;
 }
 
 void ROSE_Quit(void)
 {
-	ROSE_CHECK_ALIVE(true);
-	ROSE_CHECK_FRAME(false);
 	
-	SDL_ReleaseWindowFromGPUDevice(rose__device, rose__window);
-	SDL_DestroyGPUDevice(rose__device);
-	SDL_DestroyWindow(rose__window);
-	
-	SDL_Quit();
-	
-	rose__init = false;
-	rose__frame = false;
-	rose__minimized  = false;
-	
-	rose__window            = nullptr;
-	rose__device            = nullptr;
-	rose__command_buffer    = nullptr;
-	rose__swapchain_texture = nullptr;
 }
 
 void ROSE_WindowVSync(const bool vsync)
@@ -130,12 +114,3 @@ void ROSE_FrameRender(void)
 	rose__frame = false;
 }
 
-void ROSE_SetError(const ROSE_ERRNO code)
-{
-	rose__errno = code;
-}
-
-const char* ROSE_GetError(void)
-{
-	
-}

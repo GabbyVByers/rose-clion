@@ -6,7 +6,6 @@ set(CMAKE_C_STANDARD 23)
 add_executable(rose main.c
         rose/rose.h
         rose/source/rose.c
-        rose/source/rose_arena.c
         rose/source/rose_internal.h
         rose/source/rose_internal.c
         rose/source/rose_image.c)

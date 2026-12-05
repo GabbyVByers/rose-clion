@@ -34,7 +34,7 @@ do { if (!((expr))) {                                \
 }} while (0)
 
 #define ROSE_CHECK_ALIVE(expected)                   \
-do { if (rose__init != (expected)) {                \
+do { if (rose__alive != (expected)) {                \
 	fprintf(stderr, "> ROSE CALL ORDER VIOLATED\n"); \
 	fprintf(stderr, "> FUNC: %s\n", __func__);       \
 	exit(EXIT_FAILURE);                              \
@@ -63,10 +63,9 @@ do { if (!((expr))) {                                \
 #define ROSE_GLOBAL(type, name) extern type name;
 #endif
 
-ROSE_GLOBAL(bool, rose__init)
+ROSE_GLOBAL(bool, rose__alive)
 ROSE_GLOBAL(bool, rose__frame)
 ROSE_GLOBAL(bool, rose__minimized)
-ROSE_GLOBAL(ROSE_ERRNO, rose__errno)
 
 ROSE_GLOBAL(SDL_Window*,           rose__window)
 ROSE_GLOBAL(SDL_GPUDevice*,        rose__device)
@@ -74,9 +73,9 @@ ROSE_GLOBAL(SDL_GPUCommandBuffer*, rose__command_buffer)
 ROSE_GLOBAL(SDL_GPUTexture*,       rose__swapchain_texture)
 
 typedef struct ROSE_Image {
-	u32  width;
-	u32  height;
-	u32* pixels;
+	unsigned  width;
+	unsigned  height;
+	uint32_t* pixels;
 } ROSE_Image;
 
 #endif /* ROSE_INTERNAL_HEADER_GUARD */
