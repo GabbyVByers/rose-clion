@@ -71,11 +71,11 @@ uint32_t*     ROSE_ImageCopyPixels(const ROSE_Image* image);
 ROSE_Texture* ROSE_TextureCreate(const ROSE_Image* image);
 void          ROSE_TextureDestroy(ROSE_Texture* texture);
 
-ROSE_Shape*   ROSE_ShapeCreate(ROSE_Vertex2D* vertices, unsigned count);
+ROSE_Shape*   ROSE_ShapeCreate(const ROSE_Vertex2D* vertices, unsigned count);
 void          ROSE_ShapeDestroy(ROSE_Shape* shape);
 void          ROSE_ShapeDraw(ROSE_Shape* shape, float xpos, float ypos, float scale, ROSE_Color color, ROSE_Texture* texture, ROSE_Primitive primitive);
 
-ROSE_Sprite*  ROSE_SpriteCreate(ROSE_Image* image);
+ROSE_Sprite*  ROSE_SpriteCreate(const ROSE_Image* image);
 void          ROSE_SpriteDestroy(ROSE_Sprite* sprite);
 void          ROSE_SpriteRegion(ROSE_Sprite* sprite, unsigned xpos, unsigned ypos, unsigned width, unsigned height);
 void          ROSE_SpriteDraw(ROSE_Sprite* sprite, float xpos, float ypos, float scale, ROSE_Color color);

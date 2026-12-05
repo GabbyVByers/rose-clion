@@ -34,7 +34,7 @@ add_executable(rose main.c
 
 set_source_files_properties(rose/source/rose_internal.c PROPERTIES OBJECT_DEPENDS "${ROSE_SHADER_OUTPUTS}")
 
-target_include_directories(rose PRIVATE rose $ENV{VULKAN_SDK}/Include)
+target_include_directories(rose PRIVATE rose ${VULKAN_SDK}/Include)
 target_compile_options(rose PRIVATE -Wall -Wextra -Wpedantic "--embed-dir=${ROSE_SHADER_BINARY_DIR}")
-target_link_libraries(rose PRIVATE $ENV{VULKAN_SDK}/Lib/SDL3.lib)
+target_link_libraries(rose PRIVATE ${VULKAN_SDK}/Lib/SDL3.lib)
 

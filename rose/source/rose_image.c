@@ -16,7 +16,7 @@ static float clamp(float value)
 
 ROSE_Image* ROSE_ImageCreate(const unsigned width, const unsigned height)
 {
-	ROSE_Image* image = calloc(1, sizeof(ROSE_Image));
+	ROSE_Image* image = malloc(sizeof(ROSE_Image));
 	ROSE_ASSERT(image != nullptr);
 	
 	uint32_t* pixels = nullptr;
@@ -48,10 +48,7 @@ void ROSE_ImageDestroy(ROSE_Image* image)
 		return;
 	}
 	
-	if (image->pixels != nullptr) {
-		free(image->pixels);
-	}
-	
+	free(image->pixels);
 	free(image);
 }
 
@@ -59,14 +56,14 @@ ROSE_Image* ROSE_ImageLoadPNG(const char* path)
 {
 	ROSE_ASSERT(path != nullptr);
 	
-	ROSE_Image* image = calloc(1, sizeof(ROSE_Image));
-	ROSE_ASSERT(image != nullptr);
-	
-	uint32_t  width  = {};
-	uint32_t  height = {};
+	uint32_t  width  = 0;
+	uint32_t  height = 0;
 	uint32_t* pixels = nullptr;
 	
 	ROSE_ASSERT(png_decode(path, &pixels, &width, &height) == PNG_SUCCESS);
+	
+	ROSE_Image* image = malloc(sizeof(ROSE_Image));
+	ROSE_ASSERT(image != nullptr);
 	
 	*image = (ROSE_Image) {
 		.width  = width,
@@ -82,11 +79,7 @@ void ROSE_ImageSavePNG(const ROSE_Image* image, const char* path)
 	ROSE_ASSERT(image != nullptr);
 	ROSE_ASSERT(path  != nullptr);
 	
-	const unsigned width  = image->width;
-	const unsigned height = image->height;
-	uint32_t* pixels      = image->pixels;
-	
-	ROSE_ASSERT(png_encode(path, pixels, width, height) == PNG_SUCCESS);
+	ROSE_ASSERT(png_encode(path, image->pixels, image->width, image->height) == PNG_SUCCESS);
 }
 
 ROSE_Color ROSE_ImageGetPixel(const ROSE_Image* image, const unsigned xpos, const unsigned ypos)
@@ -139,11 +132,10 @@ void ROSE_ImageFillColor(ROSE_Image* image, const ROSE_Color color)
 		((uint32_t)(clamp(color.b) * 255.0f + 0.5f) << 16) |
 		((uint32_t)(clamp(color.a) * 255.0f + 0.5f) << 24);
 	
-	for (unsigned y = 0; y < image->height; y++) {
-		for (unsigned x = 0; x < image->width; x++) {
-			const size_t i = (size_t)y * image->width + x;
-			image->pixels[i] = pixel;
-		}
+	const size_t count = (size_t)image->width * image->height;
+	
+	for (size_t i = 0; i < count; i++) {
+		image->pixels[i] = pixel;
 	}
 }
 
@@ -170,8 +162,8 @@ void ROSE_ImageResize(ROSE_Image* image, const unsigned width, const unsigned he
 		image->pixels != nullptr;
 	
 	if (copy) {
-		const unsigned copy_width  = width < image->width   ? width  : image->width;
-		const unsigned copy_height = height < image->height ? height : image->height;
+		const unsigned copy_width  = (width  < image->width)  ? width  : image->width;
+		const unsigned copy_height = (height < image->height) ? height : image->height;
 		
 		for (unsigned y = 0; y < copy_height; y++) {
 			const size_t src_index = (size_t)y * image->width;
@@ -181,9 +173,7 @@ void ROSE_ImageResize(ROSE_Image* image, const unsigned width, const unsigned he
 		}
 	}
 	
-	if (image->pixels != nullptr) {
-		free(image->pixels);
-	}
+	free(image->pixels);
 	
 	*image = (ROSE_Image) {
 		.width  = width,
@@ -196,8 +186,13 @@ void ROSE_ImageSize(const ROSE_Image* image, unsigned* width, unsigned* height)
 {
 	ROSE_ASSERT(image != nullptr);
 	
-	if (width  != nullptr) *width  = image->width;
-	if (height != nullptr) *height = image->height;
+	if (width != nullptr) {
+		*width = image->width;
+	}
+	
+	if (height != nullptr) {
+		*height = image->height;
+	}
 }
 
 uint32_t* ROSE_ImageCopyPixels(const ROSE_Image* image)

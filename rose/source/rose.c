@@ -5,17 +5,18 @@
 
 #include "rose_internal.h"
 
-void ROSE_Init(const char *title, const unsigned width, const unsigned height)
+void ROSE_Init(const char* title, const unsigned width, const unsigned height)
 {
 	ROSE_CHECK_ALIVE(false);
 	
 	ROSE_ASSERT(title != nullptr);
-	ROSE_ASSERT(width  != 0 && (width  <= INT_MAX));
-	ROSE_ASSERT(height != 0 && (height <= INT_MAX));
+	ROSE_ASSERT(width  != 0 && width  <= INT_MAX);
+	ROSE_ASSERT(height != 0 && height <= INT_MAX);
 	
-	bool debug_mode = false;
 	#ifdef ROSE_DEBUG
-	debug_mode = true;
+	constexpr bool debug_mode = true;
+	#else
+	constexpr bool debug_mode = false;
 	#endif
 	
 	SDL_CHECK(SDL_Init(SDL_INIT_VIDEO));
@@ -85,7 +86,8 @@ void ROSE_WindowVSync(const bool vsync)
 	if (!vsync) {
 		if (SDL_WindowSupportsGPUPresentMode(rose__device, rose__window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
 			mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
-		} else if (SDL_WindowSupportsGPUPresentMode(rose__device, rose__window, SDL_GPU_PRESENTMODE_MAILBOX)) {
+		}
+		else if (SDL_WindowSupportsGPUPresentMode(rose__device, rose__window, SDL_GPU_PRESENTMODE_MAILBOX)) {
 			mode = SDL_GPU_PRESENTMODE_MAILBOX;
 		}
 	}

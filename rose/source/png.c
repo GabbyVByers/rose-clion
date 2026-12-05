@@ -11,8 +11,9 @@
 #include <string.h>
 #include <stdckdint.h>
 
-static constexpr int PNG_HUFFMAN_FAST_BITS = 9;
-static constexpr int PNG_HUFFMAN_MAX_BITS  = 15;
+static constexpr int      PNG_HUFFMAN_FAST_BITS = 9;
+static constexpr uint32_t PNG_HUFFMAN_FAST_MASK = (1u << PNG_HUFFMAN_FAST_BITS) - 1;
+static constexpr int      PNG_HUFFMAN_MAX_BITS  = 15;
 
 static constexpr int    PNG_ENCODE_HASH_BITS   = 15;
 static constexpr size_t PNG_ENCODE_HASH_SIZE   = (size_t)1 << PNG_ENCODE_HASH_BITS;
@@ -487,7 +488,8 @@ static uint32_t png_decode_br_bits(PNG_BitReader* br, const int n)
 	}
 	
 	png_decode_br_refill(br);
-	const uint32_t v = br->bitbuf & (1u << n) - 1;
+	const uint32_t mask = (1u << n) - 1;
+	const uint32_t v = br->bitbuf & mask;
 	br->bitbuf >>= n;
 	br->bitcount -= n;
 	return v;
@@ -564,12 +566,12 @@ static int png_decode_huff_decode(PNG_BitReader* br, const PNG_Huffman* h)
 {
 	png_decode_br_refill(br);
 	
-	const uint16_t e = h->fast[br->bitbuf & (1u << PNG_HUFFMAN_FAST_BITS) - 1];
+	const uint16_t e = h->fast[br->bitbuf & PNG_HUFFMAN_FAST_MASK];
 	if (e) {
 		const int len = e >> PNG_HUFFMAN_FAST_BITS;
 		br->bitbuf >>= len;
 		br->bitcount -= len;
-		return (int)(e & (1u << PNG_HUFFMAN_FAST_BITS) - 1);
+		return (int)(e & PNG_HUFFMAN_FAST_MASK);
 	}
 	
 	int code = 0, first = 0, index = 0;

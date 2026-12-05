@@ -103,7 +103,7 @@ void rose__pipelines_create(void)
 		[ROSE_POINTS]    = SDL_GPU_PRIMITIVETYPE_POINTLIST,
 	};
 	
-	SDL_GPUShader* vertex_shader   = rose__shader_create(rose__vert_code,   rose__vert_size,   SDL_GPU_SHADERSTAGE_VERTEX,   0, 1);
+	SDL_GPUShader* vertex_shader   = rose__shader_create(rose__vert_code, rose__vert_size, SDL_GPU_SHADERSTAGE_VERTEX,   0, 1);
 	SDL_GPUShader* fragment_shader = rose__shader_create(rose__frag_code, rose__frag_size, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
 	
 	const SDL_GPUVertexBufferDescription vertex_buffer = {

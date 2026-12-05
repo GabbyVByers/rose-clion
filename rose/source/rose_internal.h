@@ -8,10 +8,11 @@
 
 #include "rose.h"
 
-#include "SDL3/SDL.h"
+#include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
+#include <string.h>
 #include <limits.h>
 
 #ifdef NDEBUG
@@ -76,7 +77,7 @@ ROSE_GLOBAL(uint32_t,              rose__swapchain_width)
 ROSE_GLOBAL(uint32_t,              rose__swapchain_height)
 ROSE_GLOBAL(SDL_GPURenderPass*,    rose__render_pass)
 
-#define ROSE_PRIMITIVE_COUNT (ROSE_POINTS + 1)
+static constexpr unsigned ROSE_PRIMITIVE_COUNT = ROSE_POINTS + 1;
 
 ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__pipelines[ROSE_PRIMITIVE_COUNT])
 ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__bound_pipeline)

@@ -4,7 +4,6 @@
  */
 
 #include "rose.h"
-#include "stdio.h"
 
 int main(void)
 {
