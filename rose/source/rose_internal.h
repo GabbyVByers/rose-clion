@@ -11,6 +11,7 @@
 #include "SDL3/SDL.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <limits.h>
 
 #ifdef NDEBUG
@@ -71,12 +72,43 @@ ROSE_GLOBAL(SDL_Window*,           rose__window)
 ROSE_GLOBAL(SDL_GPUDevice*,        rose__device)
 ROSE_GLOBAL(SDL_GPUCommandBuffer*, rose__command_buffer)
 ROSE_GLOBAL(SDL_GPUTexture*,       rose__swapchain_texture)
+ROSE_GLOBAL(uint32_t,              rose__swapchain_width)
+ROSE_GLOBAL(uint32_t,              rose__swapchain_height)
+ROSE_GLOBAL(SDL_GPURenderPass*,    rose__render_pass)
+
+#define ROSE_PRIMITIVE_COUNT (ROSE_POINTS + 1)
+
+ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__pipelines[ROSE_PRIMITIVE_COUNT])
+ROSE_GLOBAL(SDL_GPUGraphicsPipeline*, rose__bound_pipeline)
+ROSE_GLOBAL(SDL_GPUSampler*,          rose__sampler)
+ROSE_GLOBAL(SDL_GPUTexture*,          rose__white_texture)
+
+typedef struct ROSE_DrawUniforms {
+	float tint[4];
+	float uv_rect[4];
+	float screen[2];
+	float offset[2];
+	float scale;
+	float padding[3];
+} ROSE_DrawUniforms;
 
 typedef struct ROSE_Image {
 	unsigned  width;
 	unsigned  height;
 	uint32_t* pixels;
 } ROSE_Image;
+
+typedef struct ROSE_Texture {
+	SDL_GPUTexture* handle;
+	unsigned        width;
+	unsigned        height;
+} ROSE_Texture;
+
+SDL_GPUTexture* rose__texture_create(const uint32_t* pixels, unsigned width, unsigned height);
+SDL_GPUShader*  rose__shader_create(const uint8_t* code, size_t size, SDL_GPUShaderStage stage, uint32_t num_samplers, uint32_t num_uniform_buffers);
+void            rose__pipelines_create(void);
+void            rose__pipeline_bind(ROSE_Primitive primitive);
+unsigned        rose__primitive_vertex_count(ROSE_Primitive primitive);
 
 #endif /* ROSE_INTERNAL_HEADER_GUARD */
 

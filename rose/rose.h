@@ -35,6 +35,12 @@ typedef struct ROSE_Vertex2D {
 	ROSE_Color color;
 } ROSE_Vertex2D;
 
+typedef enum ROSE_Primitive {
+	ROSE_TRIANGLES,
+	ROSE_LINES,
+	ROSE_POINTS,
+} ROSE_Primitive;
+
 typedef struct ROSE_Image   ROSE_Image;
 typedef struct ROSE_Texture ROSE_Texture;
 typedef struct ROSE_Shape   ROSE_Shape;
@@ -56,18 +62,18 @@ void          ROSE_ImageDestroy(ROSE_Image* image);
 ROSE_Image*   ROSE_ImageLoadPNG(const char* path);
 void          ROSE_ImageSavePNG(const ROSE_Image* image, const char* path);
 ROSE_Color    ROSE_ImageGetPixel(const ROSE_Image* image, unsigned xpos, unsigned ypos);
-void          ROSE_ImageSetPixel(const ROSE_Image* image, unsigned xpos, unsigned ypos, ROSE_Color color);
-void          ROSE_ImageFillColor(const ROSE_Image* image, ROSE_Color color);
+void          ROSE_ImageSetPixel(ROSE_Image* image, unsigned xpos, unsigned ypos, ROSE_Color color);
+void          ROSE_ImageFillColor(ROSE_Image* image, ROSE_Color color);
 void          ROSE_ImageResize(ROSE_Image* image, unsigned width, unsigned height);
 void          ROSE_ImageSize(const ROSE_Image* image, unsigned* width, unsigned* height);
 uint32_t*     ROSE_ImageCopyPixels(const ROSE_Image* image);
 
-ROSE_Texture* ROSE_TextureCreate(ROSE_Image* image);
+ROSE_Texture* ROSE_TextureCreate(const ROSE_Image* image);
 void          ROSE_TextureDestroy(ROSE_Texture* texture);
 
 ROSE_Shape*   ROSE_ShapeCreate(ROSE_Vertex2D* vertices, unsigned count);
 void          ROSE_ShapeDestroy(ROSE_Shape* shape);
-void          ROSE_ShapeDraw(ROSE_Shape* shape, float xpos, float ypos, float scale, ROSE_Color color, ROSE_Texture* texture);
+void          ROSE_ShapeDraw(ROSE_Shape* shape, float xpos, float ypos, float scale, ROSE_Color color, ROSE_Texture* texture, ROSE_Primitive primitive);
 
 ROSE_Sprite*  ROSE_SpriteCreate(ROSE_Image* image);
 void          ROSE_SpriteDestroy(ROSE_Sprite* sprite);
@@ -79,7 +85,8 @@ void          ROSE_FontDestroy(ROSE_Font* font);
 
 ROSE_Text*    ROSE_TextCreate(const char* format, ...);
 void          ROSE_TextDestroy(ROSE_Text* text);
-void          ROSE_TextUpdate(const char* format, ...);
+void          ROSE_TextFont(ROSE_Text* text, ROSE_Font* font);
+void          ROSE_TextUpdate(ROSE_Text* text, const char* format, ...);
 void          ROSE_TextDraw(ROSE_Text* text);
 
 #endif /* ROSE_ROSE_HEADER_GUARD */

@@ -10,8 +10,8 @@ void ROSE_Init(const char *title, const unsigned width, const unsigned height)
 	ROSE_CHECK_ALIVE(false);
 	
 	ROSE_ASSERT(title != nullptr);
-	ROSE_ASSERT((width  != 0) && (width  <= INT_MAX));
-	ROSE_ASSERT((height != 0) && (height <= INT_MAX));
+	ROSE_ASSERT(width  != 0 && (width  <= INT_MAX));
+	ROSE_ASSERT(height != 0 && (height <= INT_MAX));
 	
 	bool debug_mode = false;
 	#ifdef ROSE_DEBUG
@@ -23,12 +23,56 @@ void ROSE_Init(const char *title, const unsigned width, const unsigned height)
 	SDL_CHECK(rose__device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, debug_mode, nullptr));
 	SDL_CHECK(SDL_ClaimWindowForGPUDevice(rose__device, rose__window));
 	
+	rose__pipelines_create();
+	
+	const SDL_GPUSamplerCreateInfo sampler_info = {
+		.min_filter     = SDL_GPU_FILTER_NEAREST,
+		.mag_filter     = SDL_GPU_FILTER_NEAREST,
+		.mipmap_mode    = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+		.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+		.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+		.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+	};
+	
+	SDL_CHECK(rose__sampler = SDL_CreateGPUSampler(rose__device, &sampler_info));
+	
+	constexpr uint32_t white = 0xFFFFFFFF;
+	rose__white_texture = rose__texture_create(&white, 1, 1);
+	
 	rose__alive = true;
 }
 
 void ROSE_Quit(void)
 {
+	ROSE_CHECK_ALIVE(true);
+	ROSE_CHECK_FRAME(false);
 	
+	SDL_CHECK(SDL_WaitForGPUIdle(rose__device));
+	SDL_ReleaseGPUTexture(rose__device, rose__white_texture);
+	SDL_ReleaseGPUSampler(rose__device, rose__sampler);
+	
+	for (unsigned i = 0; i < ROSE_PRIMITIVE_COUNT; i++) {
+		SDL_ReleaseGPUGraphicsPipeline(rose__device, rose__pipelines[i]);
+		rose__pipelines[i] = nullptr;
+	}
+	
+	SDL_ReleaseWindowFromGPUDevice(rose__device, rose__window);
+	SDL_DestroyGPUDevice(rose__device);
+	SDL_DestroyWindow(rose__window);
+	SDL_Quit();
+	
+	rose__window            = nullptr;
+	rose__device            = nullptr;
+	rose__command_buffer    = nullptr;
+	rose__swapchain_texture = nullptr;
+	rose__swapchain_width   = 0;
+	rose__swapchain_height  = 0;
+	rose__render_pass       = nullptr;
+	rose__bound_pipeline    = nullptr;
+	rose__sampler           = nullptr;
+	rose__white_texture     = nullptr;
+	rose__minimized         = false;
+	rose__alive             = false;
 }
 
 void ROSE_WindowVSync(const bool vsync)
@@ -84,19 +128,17 @@ void ROSE_FrameClear(const ROSE_Color color)
 	}
 	
 	SDL_CHECK(rose__command_buffer = SDL_AcquireGPUCommandBuffer(rose__device));
-	SDL_CHECK(SDL_WaitAndAcquireGPUSwapchainTexture(rose__command_buffer, rose__window, &rose__swapchain_texture, nullptr, nullptr));
+	SDL_CHECK(SDL_WaitAndAcquireGPUSwapchainTexture(rose__command_buffer, rose__window, &rose__swapchain_texture, &rose__swapchain_width, &rose__swapchain_height));
 	
 	if (rose__swapchain_texture != nullptr) {
 		const SDL_GPUColorTargetInfo target = {
 			.texture     = rose__swapchain_texture,
-			.clear_color = { color.r, color.g, color.b, color.a },
+			.clear_color = { .r = color.r, .g = color.g, .b = color.b, .a = color.a },
 			.load_op     = SDL_GPU_LOADOP_CLEAR,
 			.store_op    = SDL_GPU_STOREOP_STORE,
 		};
-		
-		SDL_GPURenderPass* pass;
-		SDL_CHECK(pass = SDL_BeginGPURenderPass(rose__command_buffer, &target, 1, nullptr));
-		SDL_EndGPURenderPass(pass);
+	
+		SDL_CHECK(rose__render_pass = SDL_BeginGPURenderPass(rose__command_buffer, &target, 1, nullptr));
 	}
 	
 	rose__frame = true;
@@ -106,6 +148,12 @@ void ROSE_FrameRender(void)
 {
 	ROSE_CHECK_ALIVE(true);
 	ROSE_CHECK_FRAME(true);
+	
+	if (rose__render_pass != nullptr) {
+		SDL_EndGPURenderPass(rose__render_pass);
+		rose__render_pass    = nullptr;
+		rose__bound_pipeline = nullptr;
+	}
 	
 	SDL_CHECK(SDL_SubmitGPUCommandBuffer(rose__command_buffer));
 	rose__command_buffer    = nullptr;
