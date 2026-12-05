@@ -3,72 +3,11 @@
  *   Source [rose.c]
  */
 
-#include "rose.h"
-#include "SDL3/SDL.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <limits.h>
+#include "rose_internal.h"
 
-#ifdef NDEBUG
-#ifndef ROSE_RELEASE
-#define ROSE_RELEASE
-#endif
-#else
-#ifndef ROSE_DEBUG
-#define ROSE_DEBUG
-#endif
-#endif
-
-#define SDL_CHECK(expr)                              \
-do { if (!((expr))) {                                \
-	fprintf(stderr, "> SDL CHECK FAILED\n");         \
-	fprintf(stderr, "> EXPR: %s\n", #expr);          \
-	fprintf(stderr, "> MSSG: %s\n", SDL_GetError()); \
-	fprintf(stderr, "> FILE: %s\n", __FILE_NAME__);  \
-	fprintf(stderr, "> LINE: %d\n", __LINE__);       \
-	exit(EXIT_FAILURE);                              \
-}} while (0)
-
-#define ROSE_CHECK_INIT(expected)                    \
-do { if (rose_init != (expected)) {                  \
-	fprintf(stderr, "> ROSE CALL ORDER VIOLATED\n"); \
-	fprintf(stderr, "> FUNC: %s\n", __func__);       \
-	exit(EXIT_FAILURE);                              \
-}} while (0)
-
-#define ROSE_CHECK_FRAME(expected)                   \
-do { if (rose_frame != (expected)) {                 \
-	fprintf(stderr, "> ROSE CALL ORDER VIOLATED\n"); \
-	fprintf(stderr, "> FUNC: %s\n", __func__);       \
-	exit(EXIT_FAILURE);                              \
-}} while (0)
-
-#ifdef ROSE_RELEASE
-#define ROSE_ASSERT(expr) ((void)0)
-#else
-#define ROSE_ASSERT(expr)                            \
-do { if (!((expr))) {                                \
-	fprintf(stderr, "> ROSE ASSERT VIOLATED\n");     \
-	fprintf(stderr, "> EXPR: %s\n", #expr);          \
-	fprintf(stderr, "> FUNC: %s\n", __func__);       \
-	fprintf(stderr, "> FILE: %s\n", __FILE_NAME__);  \
-	fprintf(stderr, "> LINE: %d\n", __LINE__);       \
-	exit(EXIT_FAILURE);                              \
-}} while (0)
-#endif
-
-static bool rose_init  = false;
-static bool rose_frame = false;
-static bool minimized  = false;
-
-static SDL_Window*           window            = nullptr;
-static SDL_GPUDevice*        device            = nullptr;
-static SDL_GPUCommandBuffer* command_buffer    = nullptr;
-static SDL_GPUTexture*       swapchain_texture = nullptr;
-
-void ROSE_Init(const char* title, const unsigned width, const unsigned height)
+bool ROSE_Init(const char* title, const u32 width, const u32 height)
 {
-	ROSE_CHECK_INIT(false);
+	ROSE_CHECK_ALIVE(false);
 	
 	ROSE_ASSERT(title != nullptr);
 	ROSE_ASSERT((width  != 0) && (width  <= INT_MAX));
@@ -80,62 +19,62 @@ void ROSE_Init(const char* title, const unsigned width, const unsigned height)
 	#endif
 	
 	SDL_CHECK(SDL_Init(SDL_INIT_VIDEO));
-	SDL_CHECK(window = SDL_CreateWindow(title, (int)width, (int)height, 0));
-	SDL_CHECK(device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, debug_mode, nullptr));
-	SDL_CHECK(SDL_ClaimWindowForGPUDevice(device, window));
+	SDL_CHECK(rose__window = SDL_CreateWindow(title, (int)width, (int)height, 0));
+	SDL_CHECK(rose__device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, debug_mode, nullptr));
+	SDL_CHECK(SDL_ClaimWindowForGPUDevice(rose__device, rose__window));
 	
-	rose_init = true;
+	rose__init = true;
 }
 
 void ROSE_Quit(void)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	ROSE_CHECK_FRAME(false);
 	
-	SDL_ReleaseWindowFromGPUDevice(device, window);
-	SDL_DestroyGPUDevice(device);
-	SDL_DestroyWindow(window);
+	SDL_ReleaseWindowFromGPUDevice(rose__device, rose__window);
+	SDL_DestroyGPUDevice(rose__device);
+	SDL_DestroyWindow(rose__window);
 	
 	SDL_Quit();
 	
-	rose_init  = false;
-	rose_frame = false;
-	minimized  = false;
+	rose__init = false;
+	rose__frame = false;
+	rose__minimized  = false;
 	
-	window            = nullptr;
-	device            = nullptr;
-	command_buffer    = nullptr;
-	swapchain_texture = nullptr;
+	rose__window            = nullptr;
+	rose__device            = nullptr;
+	rose__command_buffer    = nullptr;
+	rose__swapchain_texture = nullptr;
 }
 
 void ROSE_WindowVSync(const bool vsync)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	ROSE_CHECK_FRAME(false);
 	
 	SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
 	
 	if (!vsync) {
-		if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
+		if (SDL_WindowSupportsGPUPresentMode(rose__device, rose__window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
 			mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
-		} else if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_MAILBOX)) {
+		} else if (SDL_WindowSupportsGPUPresentMode(rose__device, rose__window, SDL_GPU_PRESENTMODE_MAILBOX)) {
 			mode = SDL_GPU_PRESENTMODE_MAILBOX;
 		}
 	}
 	
-	SDL_CHECK(SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode));
+	SDL_CHECK(SDL_SetGPUSwapchainParameters(rose__device, rose__window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode));
 }
 
 bool ROSE_WindowMinimized(void)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	
-	return minimized;
+	return rose__minimized;
 }
 
 bool ROSE_WindowIsOpen(void)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	
 	bool open = true;
 	SDL_Event event;
@@ -146,48 +85,57 @@ bool ROSE_WindowIsOpen(void)
 		}
 	}
 	
-	minimized = (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0;
+	rose__minimized = (SDL_GetWindowFlags(rose__window) & SDL_WINDOW_MINIMIZED) != 0;
 	
 	return open;
 }
 
 void ROSE_FrameClear(const ROSE_Color color)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	ROSE_CHECK_FRAME(false);
 	
-	if (minimized) {
+	if (rose__minimized) {
 		SDL_Delay(10);
 	}
 	
-	SDL_CHECK(command_buffer = SDL_AcquireGPUCommandBuffer(device));
-	SDL_CHECK(SDL_WaitAndAcquireGPUSwapchainTexture(command_buffer, window, &swapchain_texture, nullptr, nullptr));
+	SDL_CHECK(rose__command_buffer = SDL_AcquireGPUCommandBuffer(rose__device));
+	SDL_CHECK(SDL_WaitAndAcquireGPUSwapchainTexture(rose__command_buffer, rose__window, &rose__swapchain_texture, nullptr, nullptr));
 	
-	if (swapchain_texture != nullptr) {
+	if (rose__swapchain_texture != nullptr) {
 		const SDL_GPUColorTargetInfo target = {
-			.texture     = swapchain_texture,
+			.texture     = rose__swapchain_texture,
 			.clear_color = { color.r, color.g, color.b, color.a },
 			.load_op     = SDL_GPU_LOADOP_CLEAR,
 			.store_op    = SDL_GPU_STOREOP_STORE,
 		};
 		
 		SDL_GPURenderPass* pass;
-		SDL_CHECK(pass = SDL_BeginGPURenderPass(command_buffer, &target, 1, nullptr));
+		SDL_CHECK(pass = SDL_BeginGPURenderPass(rose__command_buffer, &target, 1, nullptr));
 		SDL_EndGPURenderPass(pass);
 	}
 	
-	rose_frame = true;
+	rose__frame = true;
 }
 
 void ROSE_FrameRender(void)
 {
-	ROSE_CHECK_INIT(true);
+	ROSE_CHECK_ALIVE(true);
 	ROSE_CHECK_FRAME(true);
 	
-	SDL_CHECK(SDL_SubmitGPUCommandBuffer(command_buffer));
-	command_buffer    = nullptr;
-	swapchain_texture = nullptr;
+	SDL_CHECK(SDL_SubmitGPUCommandBuffer(rose__command_buffer));
+	rose__command_buffer    = nullptr;
+	rose__swapchain_texture = nullptr;
 	
-	rose_frame = false;
+	rose__frame = false;
 }
 
+void ROSE_SetError(const ROSE_ERRNO code)
+{
+	rose__errno = code;
+}
+
+const char* ROSE_GetError(void)
+{
+	
+}
