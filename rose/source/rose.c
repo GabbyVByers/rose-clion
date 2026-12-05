@@ -137,7 +137,7 @@ void ROSE_FrameClear(const ROSE_Color color)
 			.load_op     = SDL_GPU_LOADOP_CLEAR,
 			.store_op    = SDL_GPU_STOREOP_STORE,
 		};
-	
+		
 		SDL_CHECK(rose__render_pass = SDL_BeginGPURenderPass(rose__command_buffer, &target, 1, nullptr));
 	}
 	

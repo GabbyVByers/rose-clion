@@ -6,7 +6,7 @@
 #ifndef PNG_DECODER_ENCODER_HEADER_GUARD
 #define PNG_DECODER_ENCODER_HEADER_GUARD
 
-/***************** Light-Weight Zero-Dependency PNG Decoder & Encoder (C99) *****************
+/***************** Light-Weight Zero-Dependency PNG Decoder & Encoder (C23) *****************
  * 
  * Both 'png_decode()' and 'png_encode()' return zero on success.
  * A nonzero return code may be passed to 'png_error()' to receive an error description.
@@ -40,9 +40,9 @@ enum {
 	PNG_ERROR_ZERO_DIMENSIONS,
 };
 
-int png_decode(const char* path, uint32_t** pixels, uint32_t* width, uint32_t* height);
-int png_encode(const char* path, uint32_t* pixels, uint32_t width, uint32_t height);
-const char* png_error(int retcode);
+[[nodiscard]] int png_decode(const char* path, uint32_t** pixels, uint32_t* width, uint32_t* height);
+[[nodiscard]] int png_encode(const char* path, const uint32_t* pixels, uint32_t width, uint32_t height);
+[[nodiscard]] const char* png_error(int status);
 
 #endif /* PNG_DECODER_ENCODER_HEADER_GUARD */
 
